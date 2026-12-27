@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import * as useHistory from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 
 import api from '../../services/api';
@@ -14,7 +13,7 @@ export default function NewIncident() {
     const [description, setDescription] = useState('');
     const [value, setValue] = useState('');
 
-    const history = useHistory();
+    const navigate = useNavigate();
 
     const ongId = localStorage.getItem('ongId');
 
@@ -34,7 +33,7 @@ export default function NewIncident() {
                 }
             })
 
-            history.push('/profile');
+            navigate('/profile');
         } catch (err) {
             alert('Erro ao cadastrar caso, tente novamente');
         }

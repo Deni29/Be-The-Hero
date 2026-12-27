@@ -3,9 +3,9 @@
 module.exports = {
 
   development: {
-    client: 'sqlite3',
+    client: 'better-sqlite3',
     connection: {
-      filename: './src/database/db.sqlite'
+      filename: process.env.DATABASE_PATH || './src/database/db.sqlite'
     },
     migrations: {
       directory: './src/database/migrations'

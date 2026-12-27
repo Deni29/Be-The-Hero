@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -15,6 +16,7 @@ export default function Incidents() {
     const [page, setPage] = useState(1);
     const [loading, setLoading] = useState(false);
     const navigation = useNavigation();
+    const insets = useSafeAreaInsets();
 
     function navigationToDetail(incident) {
         navigation.navigate('Detail', { incident });
@@ -25,20 +27,22 @@ export default function Incidents() {
             return;
         }
 
-        if (total > 0 && incidents.length == total) {
+        if (page > 1 && incidents.length >= total) {
             return;
         }
 
         setLoading(true);
 
-        const response = await api.get('incidents', {
-            params: { page }
-        });
-
-        setIncidents([...incidents, ...response.data]);
-        setTotal(response.headers['x-total-count']);
-        setPage(page + 1);
-        setLoading(false);
+        try {
+            const response = await api.get('incidents', { params: { page } });
+            setIncidents(previous => [...previous, ...response.data]);
+            setTotal(Number(response.headers['x-total-count']) || 0);
+            setPage(previous => previous + 1);
+        } catch {
+            // Allow another attempt if the API is temporarily unavailable.
+        } finally {
+            setLoading(false);
+        }
     }
 
     useEffect(() => {
@@ -46,7 +50,7 @@ export default function Incidents() {
     }, []);
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top + 20 }]}>
             <View style={styles.header}>
                 <Image source={logoImg} />
                 <Text style={styles.headerText}>

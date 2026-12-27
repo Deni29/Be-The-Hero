@@ -1,0 +1,56 @@
+name: Dependency and application checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: "true"
+      EXPO_NO_TELEMETRY: "1"
+      VITE_API_URL: http://127.0.0.1:3333
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:3333
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            mobile/package-lock.json
+      - name: Backend install, dependency audit and API tests
+        working-directory: backend
+        run: |
+          npm ci
+          npm audit --audit-level=low
+          npm ls --all
+          npm test
+      - name: Frontend install, dependency audit, tests and production build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --audit-level=low
+          npm ls --all
+          npm test
+          npm run build
+      - name: Mobile install, dependency audit, Expo compatibility and all bundles
+        working-directory: mobile
+        run: |
+          npm ci
+          npm audit --audit-level=low
+          npm ls --all
+          npm run check
+          npm run export
+      - name: Install browser for integrated tests
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Browser integration tests against isolated SQLite API
+        working-directory: frontend
+        run: npm run test:e2e

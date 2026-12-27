@@ -1,8 +1,8 @@
 import React from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
-const AppStack = createStackNavigator();
+const AppStack = createNativeStackNavigator();
 
 import Incidents from './pages/Incidents';
 import Detail from './pages/Detail';

@@ -12,3 +12,8 @@ web-report/
 
 # macOS
 .DS_Store
+
+# Expo export output and local environment
+dist/
+.env
+.env.*.local
