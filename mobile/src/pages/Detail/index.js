@@ -37,7 +37,7 @@ export default function Detail() {
         <View style={[styles.container, { paddingTop: insets.top + 20 }]}>
             <View style={styles.header}>
                 <Image source={logoImg} />
-                 <TouchableOpacity onPress={navigateBack}>
+                 <TouchableOpacity onPress={navigateBack} accessibilityRole="button" accessibilityLabel="Voltar aos casos">
                      <Feather name="arrow-left" size={28} color="#E02041" />
                  </TouchableOpacity>
             </View>
