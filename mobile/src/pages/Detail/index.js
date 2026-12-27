@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React from 'react';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -10,6 +11,7 @@ import styles from './styles';
 
 export default function Detail() {
     const navigation = useNavigation();
+    const insets = useSafeAreaInsets();
     const route = useRoute();
 
     const incident = route.params.incident;
@@ -28,11 +30,11 @@ export default function Detail() {
     }
 
     function sendWhatsapp() {
-        Linking.openURL(`whatsapp://send?phone=${incident.whatsapp}&text=${message}`);
+        Linking.openURL(`whatsapp://send?phone=${encodeURIComponent(incident.whatsapp)}&text=${encodeURIComponent(message)}`);
     }
 
     return (
-        <View style={styles.container}>
+        <View style={[styles.container, { paddingTop: insets.top + 20 }]}>
             <View style={styles.header}>
                 <Image source={logoImg} />
                  <TouchableOpacity onPress={navigateBack}>

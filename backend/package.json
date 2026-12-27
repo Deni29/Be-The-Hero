@@ -3,19 +3,21 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "start": "nodemon src/index.js"
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "better-sqlite3": "13.2.0",
     "cors": "^2.8.5",
-    "express": "^4.17.1",
-    "knex": "^0.20.13",
-    "sqlite3": "^5.1.2"
+    "express": "4.22.3",
+    "knex": "3.3.0"
   },
-  "devDependencies": {
-    "nodemon": "^2.0.2"
-  },
-  "description": ""
+  "description": "",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  }
 }

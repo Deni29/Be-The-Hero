@@ -49,7 +49,10 @@ module.exports = {
             .select('ong_id')
             .first();
         
-        if (incident.ong_id != ong_id) {
+        if (!incident) {
+            return response.status(404).json({ error: 'Incident not found.' });
+        }
+        if (!ong_id || incident.ong_id !== ong_id) {
             return response.status(401).json({ error: 'Operation not permitted.' });
         }
 
