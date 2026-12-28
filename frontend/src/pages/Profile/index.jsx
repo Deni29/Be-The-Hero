@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FiPower, FiTrash2 } from 'react-icons/fi';
 
 import api from '../../services/api';
+import { authenticatedOptions, clearSession, readSession } from '../../services/session';
 
 import './styles.css';
 
@@ -12,38 +13,42 @@ export default function Profile() {
     const [incidents, setIncidents] = useState([]);
     const navigate = useNavigate();
 
-    const ongId = localStorage.getItem('ongId');
-    const ongName = localStorage.getItem('ongName');
-
+    const ongName = readSession()?.name;
 
     useEffect(() => {
-        api.get('profile', {
-            headers: {
-                Authorization: ongId,
-            }
-        }).then(response => {
+        api.get('profile', authenticatedOptions()).then(response => {
             setIncidents(response.data);
-        })
-    }, [ongId]);
+        }).catch(err => {
+            if (err.response?.status === 401) {
+                clearSession();
+                navigate('/', { replace: true });
+            } else alert('Erro ao carregar casos.');
+        });
+    }, [navigate]);
 
     async function handleDeleteIncident(id) {
         try {
-            await api.delete(`incidents/${id}`, {
-                headers: {
-                    Authorization: ongId,
-                }
-            });
-
-            setIncidents(incidents.filter(incident => incident.id !== id));
+            await api.delete(`incidents/${id}`, authenticatedOptions());
+            setIncidents(current => current.filter(incident => incident.id !== id));
         } catch (err) {
-            alert('Erro ao deletar caso, tente novamente.');
+            if (err.response?.status === 401) {
+                clearSession();
+                navigate('/', { replace: true });
+            } else alert('Erro ao deletar caso, tente novamente.');
         }
     }
 
-    function handleLogout() {
-        localStorage.clear();
-
-        navigate('/');
+    async function handleLogout() {
+        try {
+            await api.delete('sessions', authenticatedOptions());
+        } catch (err) {
+            if (err.response?.status !== 401) {
+                alert('Não foi possível revogar a sessão. Tente sair novamente.');
+                return;
+            }
+        }
+        clearSession();
+        navigate('/', { replace: true });
     }
 
     return (

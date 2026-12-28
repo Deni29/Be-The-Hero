@@ -13,6 +13,7 @@ export default function Register() {
     const [whatsapp, setWhatsapp] = useState('');
     const [city, setCity] = useState('');
     const [uf, setUf] = useState('');
+    const [password, setPassword] = useState('');
 
     const navigate = useNavigate();
 
@@ -24,13 +25,13 @@ export default function Register() {
             email,
             whatsapp,
             city,
-            uf,
+            uf, password,
         });
 
         try {
             const response = await api.post('ongs', data); // por padrão axios ja envia em formato json
 
-            alert(`Seu ID de acesso: ${response.data.id}`);
+            alert(`Seu ID da ONG: ${response.data.id}`);
 
             navigate('/');
         } catch (err) {
@@ -85,6 +86,17 @@ export default function Register() {
                         />
                     </div>
 
+                    <input
+                        type="password"
+                        placeholder="Palavra-passe"
+                        autoComplete="new-password"
+                        required
+                        minLength={12}
+                        maxLength={128}
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
+                    />
+                    <small>Use pelo menos 12 caracteres. Os contactos da ONG ficam visíveis na listagem pública de casos.</small>
                     <button className="button" type="submit">Cadastrar</button>
                 </form>
             </div>

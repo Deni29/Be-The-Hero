@@ -1,20 +1,42 @@
 # Segurança
 
-Este projecto é uma demonstração de desenvolvimento. A actualização de dependências e a passagem de CI não equivalem a uma certificação de segurança ou prontidão para produção.
+Este projecto é uma demonstração de desenvolvimento; CI verde não é certificação de prontidão para produção.
+
+## Autenticação e autorização
+
+- O ID da ONG é público e nunca constitui uma credencial. Novas ONGs escolhem palavra-passe privada (mínimo 12 caracteres, máximo 128 bytes UTF-8).
+- A base guarda apenas o hash scrypt versionado com salt aleatório por conta. A API devolve tokens opacos de 256 bits, guarda apenas SHA-256 dos tokens e rejeita sessões expiradas (8 horas), revogadas e inválidas. Logout revoga a sessão no servidor; reset revoga todas as sessões da ONG.
+- Perfil e operações de criação/exclusão de casos dependem da sessão validada no servidor. A exclusão usa o ID da ONG da sessão, incluindo na condição da mutação. IDs fornecidos no corpo não atribuem propriedade.
+- A listagem pública de ONGs usa uma projecção de campos explícita. Os contactos públicos continuam visíveis para o propósito original; validar consentimento e limitar os dados conforme a política da organização.
+- O login/cadastro usa limitação de 20 pedidos combinados por IP a cada 15 minutos (memória por processo), com máximo de quatro derivações scrypt em simultâneo por processo. Em produção é necessário um limitador distribuído, protecção de abuso e configuração correcta de IP no proxy de confiança; não confiar cegamente em X-Forwarded-For.
+- O frontend guarda o token em sessionStorage; scripts da mesma origem conseguem lê-lo. Rever CSP, segurança de XSS, dependências e eventual migração para cookies HttpOnly com protecção CSRF antes de produção. Não incluir tokens em URLs/logs, nem permitir HTTP fora de loopback de desenvolvimento.
+- A API limita JSON a 16 KiB e CORS a origens configuradas (no desenvolvimento também localhost/127.0.0.1); produção requer origens HTTPS explícitas e DATABASE_PATH. HTTPS deve terminar num proxy configurado; CORS não substitui autorização.
+
+## Migração de contas antigas
+
+1. **Não** aplicar directamente à base real. Confirmar permissões, integridade e titularidade dos dados, fazer backup verificável, testar em cópia isolada e aprovar janela de manutenção. Fechar o acesso ao servidor antigo para que nenhuma instância continue a aceitar ID como credencial.
+2. Na cópia, executar a partir de `backend`: `DATABASE_PATH=/caminho/para/copia.sqlite npx knex migrate:latest`. A migração preserva ONGs/IDs/casos, cria coluna de hash e tabela de sessões. As contas antigas ficam com hash NULL e não podem iniciar sessão; não há reaproveitamento de IDs como palavras-passe, nem reset automático por dados públicos. O downgrade da migração é deliberadamente bloqueado.
+3. Recuperação: o responsável deve verificar independentemente a titularidade por canal privado previamente confiável. Se não puder confirmar, manter a conta bloqueada. Não aceitar apenas o e-mail, contacto ou ID que constam do catálogo. A operação administrativa abaixo deve ocorrer num ambiente isolado, com acesso restrito à base, titularidade confirmada e registo de auditoria administrativo (sem segredos).
+4. O operador pode definir uma nova credencial privada para a ONG confirmada e revogar todas as sessões dela. A palavra-passe nunca deve entrar em argumentos, histórico de shell, logs ou ficheiros públicos. Exemplo Bash, usando input oculto e variável temporária:
+
+```bash
+read -rs -p 'Nova palavra-passe: ' NEW_PASSWORD; printf '\n'
+printf '%s' "$NEW_PASSWORD" | DATABASE_PATH=/caminho/para/copia.sqlite node scripts/reset-ong-password.js ID_DA_ONG --verified-owner
+unset NEW_PASSWORD
+```
+
+O comando não verifica identidade por si; a flag é uma declaração do operador, não uma prova. Não executar contra dados reais até o responsável aprovar o processo e o canal seguro de entrega/definição da credencial. Não partilhar credenciais em e-mails ou chat. Para rollback, manter o servidor vulnerável desligado e restaurar a cópia de backup offline; não expor a versão antiga.
+
+## Outros bloqueios
+
+- A base SQLite histórica foi retirada da árvore Git actual; o ficheiro local não é apagado e o histórico Git não foi reescrito. Se contiver dados reais, avaliar exposição, medidas de privacidade, eventual rotação/remoção do histórico e caches, mediante autorização do responsável.
+- Validar fluxo de recuperação administrativa, backups, configuração do proxy/TLS, política de contactos, observabilidade sem segredos e resistência a abuso numa staging antes de publicação. O comando administrativo não inclui verificação de identidade nem uma trilha de auditoria própria.
+- A exportação Expo Web e bundles Android/iOS não são testes dos binários nativos em dispositivos. Validar antes de publicar em lojas.
 
 ## Validação contínua
 
-O workflow de verificação usa permissões mínimas de leitura, não necessita de segredos nem faz deploy. Verifica as três árvores npm, a API, os clientes e os bundles Expo. Os testes de integração usam dados fictícios, uma base SQLite temporária e servidores locais; não enviam e-mails ou mensagens.
-
-## Revisão da autenticação e dados (bloqueadores de publicação)
-
-- **Crítico:** o ID da ONG funciona simultaneamente como identificador e credencial. O contrato HTTP público expõe identificadores de ONG e as operações de perfil/escrita confiam nesse ID. Não existe uma sessão autenticada real. O teste que rejeita um ID diferente na exclusão não oferece segurança contra a utilização do ID de outra ONG. Não expor a aplicação publicamente com este modelo.
-- **Alto:** a base SQLite histórica está versionada. Antes de publicar, confirmar que contém apenas dados fictícios e rever com o responsável uma eventual remoção do histórico, sem apagar dados de utilizadores. Não utilizar a base histórica nos testes.
-- **Alto:** falta validação de entrada consistente, limitação de tentativas de autenticação e restrição de origens CORS para produção. Os contactos públicos devem ser conscientemente disponibilizados pelas ONGs.
-- **Compatibilidade:** os bundles Expo não são binários nativos assinados. A navegação, contactos e comportamento de rede precisam de validação em dispositivo/emulador Android/iOS.
-
-A migração de autenticação proposta deve separar identificador e credencial, guardar apenas hashes fortes de palavras-passe, usar sessões revogáveis e expiradas, aplicar autorização server-side em cada mutação e permitir recuperação das contas antigas apenas mediante verificação de identidade. Deve evitar aceitar e-mails ou IDs públicos como prova de identidade, expirar credenciais antigas e exigir HTTPS. Definir a recuperação segura antes de migrar contas existentes.
+O workflow usa permissões de leitura, sem credenciais nem deploy. Testa migração de dados fictícios, hash, sessões, autorização, recuperação offline, CORS, rate limit e integração Chromium com API e SQLite temporários. Não utiliza a base histórica nem envia e-mails/mensagens.
 
 ## Reportar vulnerabilidades
 
-Contactar o mantenedor através de um canal privado; se disponível, utilizar o mecanismo privado de reporte de vulnerabilidades do GitHub. Não incluir credenciais, dados pessoais ou pormenores sensíveis em issues públicas.
+Contactar o mantenedor por canal privado, ou pelo mecanismo privado de reporte do GitHub se disponível. Não incluir credenciais ou dados pessoais em issues públicas.

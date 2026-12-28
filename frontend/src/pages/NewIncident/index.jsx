@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FiArrowLeft } from 'react-icons/fi';
 
 import api from '../../services/api';
+import { authenticatedOptions, clearSession } from '../../services/session';
 
 import './styles.css'
 
@@ -15,8 +16,6 @@ export default function NewIncident() {
 
     const navigate = useNavigate();
 
-    const ongId = localStorage.getItem('ongId');
-
     async function handleNewIncident(e) {
         e.preventDefault();
 
@@ -27,15 +26,14 @@ export default function NewIncident() {
         };
 
         try {
-            await api.post('incidents', data, {
-                headers: {
-                    Authorization: ongId,
-                }
-            })
+            await api.post('incidents', data, authenticatedOptions());
 
             navigate('/profile');
         } catch (err) {
-            alert('Erro ao cadastrar caso, tente novamente');
+            if (err.response?.status === 401) {
+                clearSession();
+                navigate('/', { replace: true });
+            } else alert('Erro ao cadastrar caso, tente novamente');
         }
     }
 
