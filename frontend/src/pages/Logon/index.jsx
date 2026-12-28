@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FiLogIn } from 'react-icons/fi';
 
 import api from '../../services/api';
+import { saveSession } from '../../services/session';
 
 import './styles.css';
 
@@ -11,20 +12,20 @@ import heroesImg from '../../assets/heroes.png';
 
 export default function Logon() {
     const [id, setId] = useState('');
+    const [password, setPassword] = useState('');
     const navigate = useNavigate();
 
     async function handleLogin(e) {
         e.preventDefault();
 
         try {
-            const response = await api.post('sessions', { id });
+            const response = await api.post('sessions', { id: id.trim(), password });
 
-            localStorage.setItem('ongId', id);
-            localStorage.setItem('ongName', response.data.name);
+            saveSession(response.data);
 
             navigate('/profile');
         } catch (err) {
-            alert('Falha no login, tente novamente.');
+            alert('Falha no login. Verifique o ID e a palavra-passe. Contas antigas precisam de contactar o responsável.');
         }
     }
 
@@ -38,8 +39,18 @@ export default function Logon() {
 
                     <input 
                         placeholder="Sua ID"
+                        required
+                        autoComplete="username"
                         value={id} 
                         onChange={e => setId(e.target.value)}
+                    />
+                    <input
+                        type="password"
+                        placeholder="Palavra-passe"
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={e => setPassword(e.target.value)}
                     />
                     <button className="button" type="submit">Entrar</button>
 

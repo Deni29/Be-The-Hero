@@ -1,48 +1,26 @@
-// Update with your config settings.
+// SQLite is the only database implemented by this project.
+const environment = process.env.NODE_ENV || 'development';
+if (['production', 'staging'].includes(environment) && !process.env.DATABASE_PATH) {
+    throw new Error('Set DATABASE_PATH explicitly in staging/production.');
+}
 
-module.exports = {
-
-  development: {
+const sqlite = {
     client: 'better-sqlite3',
     connection: {
-      filename: process.env.DATABASE_PATH || './src/database/db.sqlite'
+        filename: process.env.DATABASE_PATH || './src/database/local.sqlite'
     },
     migrations: {
-      directory: './src/database/migrations'
+        directory: './src/database/migrations'
     },
     useNullAsDefault: true,
-  },
-
-  staging: {
-    client: 'postgresql',
-    connection: {
-      database: 'my_db',
-      user:     'username',
-      password: 'password'
-    },
     pool: {
-      min: 2,
-      max: 10
-    },
-    migrations: {
-      tableName: 'knex_migrations'
+        afterCreate: (db, done) => {
+            try {
+                db.pragma('foreign_keys = ON');
+                done(null, db);
+            } catch (error) { done(error, db); }
+        }
     }
-  },
-
-  production: {
-    client: 'postgresql',
-    connection: {
-      database: 'my_db',
-      user:     'username',
-      password: 'password'
-    },
-    pool: {
-      min: 2,
-      max: 10
-    },
-    migrations: {
-      tableName: 'knex_migrations'
-    }
-  }
-
 };
+
+module.exports = { development: sqlite, test: sqlite, staging: sqlite, production: sqlite };

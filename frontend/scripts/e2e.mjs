@@ -66,6 +66,8 @@ try {
     await page.getByPlaceholder('WhatsApp').fill('00000000000');
     await page.getByPlaceholder('Cidade').fill('Cidade Teste');
     await page.getByPlaceholder('UF').fill('SP');
+    const password = 'test-only-e2e-password';
+    await page.getByPlaceholder('Palavra-passe').fill(password);
 
     const registration = page.waitForResponse(r => r.url() === api + '/ongs' && r.request().method() === 'POST');
     const dialog = page.waitForEvent('dialog');
@@ -80,6 +82,7 @@ try {
     assert.ok(id && message.includes(id));
     await assertVisible(page.getByRole('heading', { name: 'Faça seu logon' }));
     await page.getByPlaceholder('Sua ID').fill(id);
+    await page.getByPlaceholder('Palavra-passe').fill(password);
     await page.getByRole('button', { name: 'Entrar' }).click();
     await assertVisible(page.getByText('Bem vindo, ONG Fictícia E2E'));
     await page.getByRole('link', { name: 'Cadastrar novo caso' }).click();
@@ -114,9 +117,14 @@ try {
     const list = await fetch(api + '/incidents?page=1');
     assert.equal(list.status, 200);
     assert.deepEqual(await list.json(), []);
+    const token = await page.evaluate(() => JSON.parse(sessionStorage.getItem('be-the-hero-session')).token);
+    const logout = page.waitForResponse(r => r.url() === api + '/sessions' && r.request().method() === 'DELETE');
     await page.getByRole('button', { name: 'Sair' }).click();
+    assert.equal((await logout).status(), 204);
+    assert.equal((await fetch(api + '/profile', { headers: { Authorization: 'Bearer ' + token } })).status, 401);
     await assertVisible(page.getByRole('heading', { name: 'Faça seu logon' }));
     assert.equal(await page.evaluate(() => localStorage.getItem('ongId')), null);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('be-the-hero-session')), null);
     assert.deepEqual(errors, []);
     console.log('PASS: registration, login, incident creation, Expo web list/detail/contact UI, deletion and logout (real local API).');
 } finally {

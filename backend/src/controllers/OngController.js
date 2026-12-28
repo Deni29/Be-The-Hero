@@ -1,27 +1,28 @@
 const connection = require('../database/connection');
-const crypto = require('crypto');
+const { randomUUID } = require('node:crypto');
+const { validPassword, hashPassword } = require('../auth/password');
+
+const text = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;
 
 module.exports = {
-    async index(request, response) { // método para listar ongs cadastradas
-        const ongs = await connection('ongs').select('*');
-    
-        return response.json(ongs);
+    async index(_request, response) {
+        // Public directory: explicitly select the existing public fields, never credentials.
+        return response.json(await connection('ongs').select('id', 'name', 'email', 'whatsapp', 'city', 'uf'));
     },
 
-    async create(request, response) { // método para criar ongs
-        const { name, email, whatsapp, city, uf } = request.body; // acessar dados
-
-        const id = crypto.randomBytes(4).toString('HEX');
-
+    async create(request, response) {
+        const { name, email, whatsapp, city, uf, password } = request.body || {};
+        if (!text(name, 120) || !text(email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+            !text(whatsapp, 30) || !/^\+?[\d\s()-]{7,30}$/.test(whatsapp) ||
+            !text(city, 120) || typeof uf !== 'string' || !/^[a-z]{2}$/i.test(uf) || !validPassword(password)) {
+            return response.status(400).json({ error: 'Invalid registration data or password.' });
+        }
+        const id = randomUUID();
         await connection('ongs').insert({
-            id,
-            name,
-            email,
-            whatsapp,
-            city,
-            uf,
+            id, name: name.trim(), email: email.trim(), whatsapp: whatsapp.trim(), city: city.trim(),
+            uf: uf.toUpperCase(), password_hash: await hashPassword(password)
         });
-
+        response.set('Cache-Control', 'no-store');
         return response.json({ id });
     }
-}
+};

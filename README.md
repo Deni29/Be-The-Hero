@@ -15,7 +15,7 @@ npm test
 npm start
 ```
 
-O servidor local atende na porta 3333 (`PORT` pode alterá-la). A base SQLite continua no mesmo caminho; a biblioteca passou para `better-sqlite3`. Faça backup da base existente antes de aplicar migrações. O teste automatizado utiliza uma base temporária separada.
+O servidor local atende em `127.0.0.1:3333` (`PORT` e `HOST` podem alterar a porta/endereço). A base local padrão é agora `backend/src/database/local.sqlite`, ignorada pelo Git. Para migrar uma base antiga, faça backup, trabalhe primeiro numa cópia isolada e configure explicitamente `DATABASE_PATH`. Não reutilize a base histórica do repositório sem verificar os dados. O teste automatizado utiliza exclusivamente uma base temporária.
 
 ### Frontend
 
@@ -41,7 +41,15 @@ npm start
 
 O aplicativo usa Expo SDK 58 e React Native 0.88. Para um dispositivo físico configure `EXPO_PUBLIC_API_URL` com um endereço acessível da API (preferir HTTPS fora do desenvolvimento local). Teste Android e iOS em dispositivos ou emuladores antes de publicar.
 
-Execute `npm audit` em cada módulo após instalar. A atualização de dependências não altera o modelo de autenticação demonstrativo por ID de ONG, que **não é adequado para produção**; uma autenticação baseada em credenciais privadas e sessões/tokens e revisão de autorização são necessárias antes de expor a aplicação publicamente.
+Execute `npm audit` em cada módulo após instalar. A autenticação por ID foi substituída por ID **e palavra-passe**, hash scrypt com salt aleatório e sessão opaca revogável com duração de 8 horas. Novos cadastros requerem uma palavra-passe com pelo menos 12 caracteres e no máximo 128 bytes UTF-8. As contas antigas ficam bloqueadas após migração, até recuperação administrativa com verificação independente de titularidade. Veja [SECURITY.md](SECURITY.md) para a migração e limitações.
+
+### Contrato da API
+
+- `POST /ongs`: dados da ONG + `password`, retorna `id` público.
+- `POST /sessions`: `{ id, password }`, retorna `{ id, name, token, expiresAt }`. Use `Authorization: Bearer <token>` para `GET /profile`, `POST /incidents`, `DELETE /incidents/:id` e `DELETE /sessions` (revoga sessão).
+- `GET /incidents` e `GET /ongs` permanecem públicos para o catálogo. Não expõem hashes de credenciais ou tokens.
+
+O frontend usa armazenamento de sessão do navegador, não o ID público como credencial. Para uma API publicada, configure HTTPS no proxy, `NODE_ENV=production`, `DATABASE_PATH` e `CORS_ORIGINS` com origens HTTPS exactas separadas por vírgulas. **Não** publicar sem validar a recuperação e os bloqueios restantes.
 
 ## Verificação automatizada
 
